@@ -6,10 +6,36 @@
 import os
 import re
 import sys
-import yaml
 
 ROOT = os.path.dirname(os.path.abspath(__file__))
 SOURCES = os.path.join(ROOT, "sources.yaml")
+
+
+def load_simple_yaml(path):
+    """零第三方依赖解析简单 sources.yaml（支持顶层 key: value 与简单列表）。"""
+    data = {}
+    cur_list_key = None
+    with open(path, encoding="utf-8") as f:
+        for raw in f:
+            line = raw.split("#", 1)[0].rstrip()
+            if not line.strip():
+                continue
+            if raw.startswith((" ", "\t")) and line.lstrip().startswith("- "):
+                if cur_list_key is None:
+                    raise ValueError(f"Unexpected list item: {raw!r}")
+                val = line.lstrip()[2:].strip().strip('"').strip("'")
+                data[cur_list_key].append(val)
+            elif ":" in line and not raw.startswith((" ", "\t")):
+                k, v = line.split(":", 1)
+                k = k.strip()
+                v = v.strip().strip('"').strip("'")
+                if v == "":
+                    data[k] = []
+                    cur_list_key = k
+                else:
+                    data[k] = v
+                    cur_list_key = None
+    return data
 
 # 通用防泄露黑名单（命中任意一条立即阻断生成；私人敏感项的额外审计在本地发布脚本中执行）
 FORBIDDEN_PATTERNS = [
@@ -215,8 +241,7 @@ def security_audit():
 
 
 def main():
-    with open(SOURCES, encoding="utf-8") as f:
-        src = yaml.safe_load(f)
+    src = load_simple_yaml(SOURCES)
 
     cdn_base = src["cdn_base"].rstrip("/")
     upstream_base = src["upstream_cdn_base"].rstrip("/")
