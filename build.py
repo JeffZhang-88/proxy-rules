@@ -146,26 +146,26 @@ DOMAIN-SUFFIX,lan,DIRECT
 bypass-system = true
 skip-proxy = {skip_proxy}
 tun-excluded-routes = {tun_excluded}
-dns-server = https://doh.pub/dns-query,https://dns.alidns.com/dns-query,223.5.5.5,119.29.29.29
+dns-server = 223.5.5.5,119.29.29.29,system
 fallback-dns-server = system
 ipv6 = false
 prefer-ipv6 = false
 private-ip-answer = true
-dns-direct-system = false
+dns-direct-system = true
 icmp-auto-reply = true
 always-reject-url-rewrite = false
 
 [Proxy Group]
-# 主入口策略组（AI 与 Google 优先 BEUP 美国节点；日常与流媒体优先 BEUP，良心云仅作兜底）
-网页AI = fallback,BEUP美国,BEUP自动,PROXY,interval=300,timeout=5,url=http://www.gstatic.com/generate_204
-谷歌 = fallback,BEUP美国,BEUP自动,PROXY,interval=300,timeout=5,url=http://www.gstatic.com/generate_204
+# 主入口策略组（省电模式：使用 select 避免无谓的后台定时探活，AI/Google 优先 BEUP 美国，日常/流媒体优先 BEUP，良心云按需手动兜底）
+网页AI = select,BEUP美国,BEUP自动,PROXY
+谷歌 = select,BEUP美国,BEUP自动,PROXY
 视频 = select,BEUP自动,良心云兜底,PROXY,DIRECT
-日常代理 = fallback,BEUP自动,良心云兜底,PROXY,interval=300,timeout=5,url=http://www.gstatic.com/generate_204
+日常代理 = select,BEUP自动,良心云兜底,PROXY
 
-# 按小火箭订阅备注名自动筛选（已过滤流量/到期等提示节点）
-BEUP美国 = url-test,BEUP,use=true,policy-regex-filter={BEUP_US_REGEX},interval=300,timeout=5,tolerance=50,url=http://www.gstatic.com/generate_204
-BEUP自动 = url-test,BEUP,use=true,policy-regex-filter={BEUP_AUTO_REGEX},interval=300,timeout=5,tolerance=50,url=http://www.gstatic.com/generate_204
-良心云兜底 = url-test,良心云,use=true,policy-regex-filter={LXY_AUTO_REGEX},interval=600,timeout=5,tolerance=50,url=http://www.gstatic.com/generate_204
+# 按小火箭订阅备注名自动筛选（省电调优：60 分钟测速 + 100ms 容差防抖；兜底组不跑后台测速）
+BEUP美国 = url-test,BEUP,use=true,policy-regex-filter={BEUP_US_REGEX},interval=3600,timeout=5,tolerance=100,url=http://www.gstatic.com/generate_204
+BEUP自动 = url-test,BEUP,use=true,policy-regex-filter={BEUP_AUTO_REGEX},interval=3600,timeout=5,tolerance=100,url=http://www.gstatic.com/generate_204
+良心云兜底 = select,良心云,use=true,policy-regex-filter={LXY_AUTO_REGEX}
 
 [Rule]
 {ts_rules_block}
