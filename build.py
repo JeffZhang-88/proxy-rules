@@ -156,11 +156,9 @@ icmp-auto-reply = true
 always-reject-url-rewrite = false
 
 [Proxy Group]
-# 主入口策略组（省电模式：使用 select 避免无谓的后台定时探活，AI/Google 优先 BEUP 美国，日常/流媒体优先 BEUP，良心云按需手动兜底）
-网页AI = select,BEUP美国,BEUP自动,PROXY
-谷歌 = select,BEUP美国,BEUP自动,PROXY
-视频 = select,BEUP自动,良心云兜底,PROXY,DIRECT
-日常代理 = select,BEUP自动,良心云兜底,PROXY
+# 主入口策略组（精简版：AI 与 Google 合并为「AI」，日常与流媒体合并为「日常」，省电且一眼看懂）
+AI = select,BEUP美国,BEUP自动,PROXY
+日常 = select,BEUP自动,良心云兜底,PROXY
 
 # 按小火箭订阅原名自动筛选（省电调优：60 分钟测速 + 100ms 容差防抖；兜底组不跑后台测速）
 BEUP美国 = url-test,HK-BEUP® ISP,use=true,policy-regex-filter={BEUP_US_REGEX},interval=3600,timeout=5,tolerance=100,url=http://www.gstatic.com/generate_204
@@ -182,31 +180,27 @@ IP-CIDR,192.168.0.0/16,DIRECT,no-resolve
 IP-CIDR,169.254.0.0/16,DIRECT,no-resolve
 IP-CIDR,224.0.0.0/4,DIRECT,no-resolve
 
-# 4. 海外 AI 服务（ChatGPT / Claude / Gemini / Antigravity / Cursor 等）
-RULE-SET,{cdn_base}/rules/shadowrocket/ai.list,网页AI
+# 4. 海外 AI 与 Google 全系（统一走 AI）
+RULE-SET,{cdn_base}/rules/shadowrocket/ai.list,AI
+RULE-SET,{upstream_base}/Google/Google.list,AI
 
-# 5. 流媒体
-RULE-SET,{upstream_base}/YouTube/YouTube.list,视频
-RULE-SET,{upstream_base}/Netflix/Netflix.list,视频
-RULE-SET,{upstream_base}/Disney/Disney.list,视频
+# 5. 流媒体、开发与海外社交（统一走 日常）
+RULE-SET,{upstream_base}/YouTube/YouTube.list,日常
+RULE-SET,{upstream_base}/Netflix/Netflix.list,日常
+RULE-SET,{upstream_base}/Disney/Disney.list,日常
+RULE-SET,{upstream_base}/GitHub/GitHub.list,日常
+RULE-SET,{upstream_base}/Telegram/Telegram.list,日常
+RULE-SET,{upstream_base}/Twitter/Twitter.list,日常
 
-# 6. Google 全系（与 AI 同走干净美国池）
-RULE-SET,{upstream_base}/Google/Google.list,谷歌
-
-# 7. 开发与海外社交
-RULE-SET,{upstream_base}/GitHub/GitHub.list,日常代理
-RULE-SET,{upstream_base}/Telegram/Telegram.list,日常代理
-RULE-SET,{upstream_base}/Twitter/Twitter.list,日常代理
-
-# 8. Apple、中国大陆直连与局域网
+# 6. Apple、中国大陆直连与局域网
 RULE-SET,{upstream_base}/Apple/Apple.list,DIRECT
 DOMAIN-SUFFIX,cn,DIRECT
 DOMAIN-SET,{upstream_base}/China/China_Domain.list,DIRECT
 RULE-SET,{upstream_base}/Lan/Lan.list,DIRECT
 GEOIP,CN,DIRECT
 
-# 9. 兜底
-FINAL,日常代理
+# 7. 兜底
+FINAL,日常
 
 [Host]
 *.apple.com = server:system
