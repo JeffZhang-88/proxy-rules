@@ -79,6 +79,12 @@ SNTP_AUTO_REGEX = (
     r"(?i)^(?=.*(香港|HK|日本|JP|新加坡|SG|台湾|TW))"
     r"((?!(剩余|流量|到期|重置|官网|套餐|2\.00x|USE|EXPIRE|Traffic)).)*$"
 )
+ALL_NODES_CLEAN_REGEX = (
+    r"^((?!(剩余|流量|到期|重置|官网|套餐|网址|过期|客服|通知|EXPIRE|Traffic)).)*$"
+)
+BEUP_NON_HK_REGEX = (
+    r"(?i)^((?!(香港|HK|Hong\s*Kong|剩余|流量|到期|重置|官网|套餐|网址|过期|客服|通知|EXPIRE|Traffic)).)*$"
+)
 
 
 def write_text(rel_path, content):
@@ -257,8 +263,8 @@ bypass-tun = {TUN_EXCLUDED_BASE}
 geoip-url = https://fastly.jsdelivr.net/gh/Masaiki/GeoIP2-CN@release/Country.mmdb
 
 [Proxy]
-# Loon 3.5.4+ 原生 Tailscale 节点（allow-inbound=true 支持经 Tailnet 远程连本机 MCP；首次启用网页授权，无需写 auth-key）
-Tailscale = tailscale, hostname=loon-jeff-iphone, allow-inbound=true
+# Loon 3.5.4+ 原生 Tailscale 节点（allow-inbound=true 支持经 Tailnet 远程连本机 MCP；magic-dns=true 解析 *.ts.net；首次启用网页授权，无需写 auth-key）
+Tailscale = tailscale, hostname=loon-jeff-iphone, allow-inbound=true, magic-dns=true
 
 [Remote Proxy]
 # 请在 Loon App 内手动添加个人订阅（严禁把含 token 的订阅链接写进公开配置）：
@@ -266,21 +272,22 @@ Tailscale = tailscale, hostname=loon-jeff-iphone, allow-inbound=true
 #   良心云 = <你的 良心云 订阅链接>, parser-enabled=true, udp=true
 
 [Remote Filter]
-# 已排除实测被 Google 判 CN 的 USA 03/06 与模型层报错的 USA 04 DIR
-BEUP美国节点 = NameRegex, BEUP, FilterKey = "{BEUP_US_REGEX}"
-# 日常限定港/日/新/台近端节点，避免乱跳偏远小国触发风控
-BEUP近端节点 = NameRegex, BEUP, FilterKey = "{BEUP_AUTO_REGEX}"
-良心云节点 = NameRegex, 良心云, FilterKey = "{LXY_AUTO_REGEX}"
+# 仅剔除剩余流量/到期/官网等非节点信息行，保留全部真实节点供随时手动切换
+BEUP全部节点 = NameRegex, BEUP, FilterKey = "{ALL_NODES_CLEAN_REGEX}"
+良心云全部节点 = NameRegex, 良心云, FilterKey = "{ALL_NODES_CLEAN_REGEX}"
+# 仅用于 AI 自动测速项，避免自动跳到不支持 AI 的香港节点（手动列表仍保留全部节点）
+BEUP非港节点 = NameRegex, BEUP, FilterKey = "{BEUP_NON_HK_REGEX}"
 
 [Proxy Group]
-# 主入口策略组（仅保留 AI 与 日常 两个入口，省电且自动容灾）
-AI = select, BEUP美国, BEUP自动
-日常 = fallback, BEUP自动, 良心云兜底, url = http://www.gstatic.com/generate_204, interval = 3600, max-timeout = 3000
+# 主入口均为 select：第 1 项为自动测速，下方直接展开全部真实节点，随时单点指定
+AI = select, AI自动, BEUP全部节点, 良心云全部节点
+日常 = select, 日常自动, BEUP全部节点, 良心云全部节点, DIRECT
 
-# 省电调优：60 分钟低频测速 + 100ms 容差防抖；兜底组 select 零后台测速
-BEUP美国 = url-test, BEUP美国节点, url = http://www.gstatic.com/generate_204, interval = 3600, tolerance = 100
-BEUP自动 = url-test, BEUP近端节点, url = http://www.gstatic.com/generate_204, interval = 3600, tolerance = 100
-良心云兜底 = select, 良心云节点
+# 省电调优：60 分钟低频测速；BEUP 异常自动切良心云兜底
+AI自动 = url-test, BEUP非港节点, url = http://www.gstatic.com/generate_204, interval = 3600, tolerance = 100
+日常自动 = fallback, BEUP自动, 良心云自动, url = http://www.gstatic.com/generate_204, interval = 3600, max-timeout = 3000
+BEUP自动 = url-test, BEUP全部节点, url = http://www.gstatic.com/generate_204, interval = 3600, tolerance = 100
+良心云自动 = select, 良心云全部节点
 
 [Rule]
 # 1. Tailscale 原生内网隧道（直达家中 NAS 与 Mac 内网服务）
@@ -369,23 +376,22 @@ geoip-url = https://fastly.jsdelivr.net/gh/Masaiki/GeoIP2-CN@release/Country.mmd
 #   SNTP = <你的 SNTP 订阅链接>, parser-enabled=true, udp=true
 
 [Remote Filter]
-# 已排除实测被 Google 判 CN 的 USA 03/06 与模型层报错的 USA 04 DIR
-BEUP美国节点 = NameRegex, BEUP, FilterKey = "{BEUP_US_REGEX}"
-BEUP近端节点 = NameRegex, BEUP, FilterKey = "{BEUP_AUTO_REGEX}"
-SNTP非主流节点 = NameRegex, SNTP, FilterKey = "{SNTP_US_NONMAIN_REGEX}"
-SNTP近端节点 = NameRegex, SNTP, FilterKey = "{SNTP_AUTO_REGEX}"
+# 仅剔除剩余流量/到期/官网等非节点信息行，保留全部真实节点供随时手动切换
+BEUP全部节点 = NameRegex, BEUP, FilterKey = "{ALL_NODES_CLEAN_REGEX}"
+SNTP全部节点 = NameRegex, SNTP, FilterKey = "{ALL_NODES_CLEAN_REGEX}"
+# 仅用于 AI 自动测速项，避免自动跳到不支持 AI 的香港节点（手动列表仍保留全部节点）
+BEUP非港节点 = NameRegex, BEUP, FilterKey = "{BEUP_NON_HK_REGEX}"
 
 [Proxy Group]
-# 主入口策略组（仅保留 AI 与 日常 两个入口，与飞牛 NAS / Mac Clash 结构完全对齐）
-AI = select, AI自动, BEUP美国节点, SNTP非主流节点
-AI自动 = fallback, BEUP美国, SNTP美国非主流, url = http://www.gstatic.com/generate_204, interval = 300, max-timeout = 3000
-日常 = fallback, BEUP自动, SNTP自动, url = http://www.gstatic.com/generate_204, interval = 300, max-timeout = 3000
+# 主入口均为 select：第 1 项为自动测速，下方直接展开全部真实节点，随时单点指定
+AI = select, AI自动, BEUP全部节点, SNTP全部节点
+日常 = select, 日常自动, BEUP全部节点, SNTP全部节点, DIRECT
 
-# 自动测速子池
-BEUP美国 = url-test, BEUP美国节点, url = http://www.gstatic.com/generate_204, interval = 300, tolerance = 50
-SNTP美国非主流 = url-test, SNTP非主流节点, url = http://www.gstatic.com/generate_204, interval = 600, tolerance = 50
-BEUP自动 = url-test, BEUP近端节点, url = http://www.gstatic.com/generate_204, interval = 300, tolerance = 80
-SNTP自动 = url-test, SNTP近端节点, url = http://www.gstatic.com/generate_204, interval = 600, tolerance = 80
+# 自动测速子组（不想手动选时用；BEUP 异常自动切 SNTP）
+AI自动 = url-test, BEUP非港节点, url = http://www.gstatic.com/generate_204, interval = 300, tolerance = 50
+日常自动 = fallback, BEUP自动, SNTP自动, url = http://www.gstatic.com/generate_204, interval = 300, max-timeout = 3000
+BEUP自动 = url-test, BEUP全部节点, url = http://www.gstatic.com/generate_204, interval = 300, tolerance = 80
+SNTP自动 = url-test, SNTP全部节点, url = http://www.gstatic.com/generate_204, interval = 600, tolerance = 80
 
 [Rule]
 # 1. 官方 Tailscale 网段、MagicDNS 与办公内网强制直连
