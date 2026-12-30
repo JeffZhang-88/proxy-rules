@@ -374,12 +374,12 @@ SNTP近端节点 = NameRegex, SNTP, FilterKey = "{SNTP_AUTO_REGEX}"
 [Proxy Group]
 # 主入口策略组（仅保留 AI 与 日常 两个入口，与飞牛 NAS / Mac Clash 结构完全对齐）
 AI = select, AI自动, BEUP美国节点, SNTP非主流节点
-AI自动 = fallback, BEUP美国, SNTP美国非主流, url = https://generativelanguage.googleapis.com/, interval = 300, max-timeout = 3000
+AI自动 = fallback, BEUP美国, SNTP美国非主流, url = http://www.gstatic.com/generate_204, interval = 300, max-timeout = 3000
 日常 = fallback, BEUP自动, SNTP自动, url = http://www.gstatic.com/generate_204, interval = 300, max-timeout = 3000
 
 # 自动测速子池
-BEUP美国 = url-test, BEUP美国节点, url = https://generativelanguage.googleapis.com/, interval = 300, tolerance = 50
-SNTP美国非主流 = url-test, SNTP非主流节点, url = https://generativelanguage.googleapis.com/, interval = 600, tolerance = 50
+BEUP美国 = url-test, BEUP美国节点, url = http://www.gstatic.com/generate_204, interval = 300, tolerance = 50
+SNTP美国非主流 = url-test, SNTP非主流节点, url = http://www.gstatic.com/generate_204, interval = 600, tolerance = 50
 BEUP自动 = url-test, BEUP近端节点, url = http://www.gstatic.com/generate_204, interval = 300, tolerance = 80
 SNTP自动 = url-test, SNTP近端节点, url = http://www.gstatic.com/generate_204, interval = 600, tolerance = 80
 
