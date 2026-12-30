@@ -336,8 +336,10 @@ hostname = *.google.cn
 def render_loon_mac_conf(*, cdn_base, direct_rules):
     upstream_loon = "https://fastly.jsdelivr.net/gh/blackmatrix7/ios_rule_script@master/rule/Loon"
     skip_proxy = f"{SKIP_PROXY_COMMON}, 100.64.0.0/10, *.ts.net, *.hanglung.net, *.hanglung.com.cn"
-    # Mac 保留官方 Tailscale App 承载 tailscale serve 入站，因此 bypass-tun 必须排除 100.64.0.0/10 与 IPv6 Tailscale 网段
-    bypass_tun = f"{TUN_EXCLUDED_BASE}, 100.64.0.0/10, fd7a:115c:a1e0::/48"
+    # macOS 上 Loon 的 bypass-tun 会经 NEIPv4Settings.excludedRoutes 注入指向物理网卡网关(en0)的全局路由，
+    # 若写入 100.64.0.0/10 或 fd7a:115c:a1e0::/48，反而会把官方 Tailscale.app(utun) 路由挤成 UCSI 失效；
+    # 保留 TUN_EXCLUDED_BASE 后，官方 Tailscale.app 的 100.64/10、100.100.100.100/32 与 fd7a:115c:a1e0::/48 会凭最长前缀匹配自动优先走 utun。
+    bypass_tun = TUN_EXCLUDED_BASE
     real_ip = "*.ts.net, *.hanglung.net, *.hanglung.com.cn, *.apple.com, *.icloud.com"
     inline_direct = "\n".join(f"{r},DIRECT" for r in direct_rules)
 
