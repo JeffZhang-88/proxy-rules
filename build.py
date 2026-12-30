@@ -83,7 +83,7 @@ ALL_NODES_CLEAN_REGEX = (
     r"^((?!(剩余|流量|到期|重置|官网|套餐|网址|过期|客服|通知|EXPIRE|Traffic)).)*$"
 )
 BEUP_NON_HK_REGEX = (
-    r"(?i)^((?!(香港|HK|Hong\s*Kong|剩余|流量|到期|重置|官网|套餐|网址|过期|客服|通知|EXPIRE|Traffic)).)*$"
+    r"(?i)^((?!(香港|\bHK\b|Hong\s*Kong|澳门|澳門|\bMO\b|Macau|Macao|俄罗斯|\bRU\b|Russia|剩余|流量|到期|重置|官网|套餐|网址|过期|客服|通知|EXPIRE|Traffic)).)*$"
 )
 
 
@@ -275,8 +275,8 @@ Tailscale = tailscale, hostname=loon-jeff-iphone, allow-inbound=true, magic-dns=
 # 仅剔除剩余流量/到期/官网等非节点信息行，保留全部真实节点供随时手动切换
 BEUP全部节点 = NameRegex, BEUP, FilterKey = "{ALL_NODES_CLEAN_REGEX}"
 良心云全部节点 = NameRegex, 良心云, FilterKey = "{ALL_NODES_CLEAN_REGEX}"
-# 仅用于 AI 自动测速项，避免自动跳到不支持 AI 的香港节点（手动列表仍保留全部节点）
-BEUP非港节点 = NameRegex, BEUP, FilterKey = "{BEUP_NON_HK_REGEX}"
+# 仅用于 AI 自动测速项，避免自动跳到不支持 AI 的港澳/俄节点（手动列表仍保留全部节点）
+BEUP非港澳节点 = NameRegex, BEUP, FilterKey = "{BEUP_NON_HK_REGEX}"
 
 [Proxy Group]
 # 主入口均为 select：第 1 项为自动测速，下方直接展开全部真实节点，随时单点指定
@@ -284,7 +284,7 @@ AI = select, AI自动, BEUP全部节点, 良心云全部节点
 日常 = select, 日常自动, BEUP全部节点, 良心云全部节点, DIRECT
 
 # 省电调优：60 分钟低频测速；BEUP 异常自动切良心云兜底
-AI自动 = url-test, BEUP非港节点, url = http://www.gstatic.com/generate_204, interval = 3600, tolerance = 100
+AI自动 = url-test, BEUP非港澳节点, url = http://www.gstatic.com/generate_204, interval = 3600, tolerance = 100
 日常自动 = fallback, BEUP自动, 良心云自动, url = http://www.gstatic.com/generate_204, interval = 3600, max-timeout = 3000
 BEUP自动 = url-test, BEUP全部节点, url = http://www.gstatic.com/generate_204, interval = 3600, tolerance = 100
 良心云自动 = select, 良心云全部节点
@@ -379,8 +379,8 @@ geoip-url = https://fastly.jsdelivr.net/gh/Masaiki/GeoIP2-CN@release/Country.mmd
 # 仅剔除剩余流量/到期/官网等非节点信息行，保留全部真实节点供随时手动切换
 BEUP全部节点 = NameRegex, BEUP, FilterKey = "{ALL_NODES_CLEAN_REGEX}"
 SNTP全部节点 = NameRegex, SNTP, FilterKey = "{ALL_NODES_CLEAN_REGEX}"
-# 仅用于 AI 自动测速项，避免自动跳到不支持 AI 的香港节点（手动列表仍保留全部节点）
-BEUP非港节点 = NameRegex, BEUP, FilterKey = "{BEUP_NON_HK_REGEX}"
+# 仅用于 AI 自动测速项，避免自动跳到不支持 AI 的港澳/俄节点（手动列表仍保留全部节点）
+BEUP非港澳节点 = NameRegex, BEUP, FilterKey = "{BEUP_NON_HK_REGEX}"
 
 [Proxy Group]
 # 主入口均为 select：第 1 项为自动测速，下方直接展开全部真实节点，随时单点指定
@@ -388,7 +388,7 @@ AI = select, AI自动, BEUP全部节点, SNTP全部节点
 日常 = select, 日常自动, BEUP全部节点, SNTP全部节点, DIRECT
 
 # 自动测速子组（不想手动选时用；BEUP 异常自动切 SNTP）
-AI自动 = url-test, BEUP非港节点, url = http://www.gstatic.com/generate_204, interval = 300, tolerance = 50
+AI自动 = url-test, BEUP非港澳节点, url = http://www.gstatic.com/generate_204, interval = 300, tolerance = 50
 日常自动 = fallback, BEUP自动, SNTP自动, url = http://www.gstatic.com/generate_204, interval = 300, max-timeout = 3000
 BEUP自动 = url-test, BEUP全部节点, url = http://www.gstatic.com/generate_204, interval = 300, tolerance = 80
 SNTP自动 = url-test, SNTP全部节点, url = http://www.gstatic.com/generate_204, interval = 600, tolerance = 80
