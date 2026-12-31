@@ -28,6 +28,23 @@ direct_rules:
   - DOMAIN-SUFFIX,minimax.io
   - DOMAIN-SUFFIX,deepseek.com
 
+  # Microsoft Teams / M365 & Apple APNs push (direct for Trouter/push stability)
+  - DOMAIN-SUFFIX,teams.microsoft.com
+  - DOMAIN-SUFFIX,teams.cdn.office.net
+  - DOMAIN-SUFFIX,skype.com
+  - DOMAIN-SUFFIX,skypeforbusiness.com
+  - DOMAIN-SUFFIX,sfbassets.com
+  - DOMAIN-SUFFIX,office.com
+  - DOMAIN-SUFFIX,office.net
+  - DOMAIN-SUFFIX,office365.com
+  - DOMAIN-SUFFIX,microsoftonline.com
+  - DOMAIN-SUFFIX,msauth.net
+  - DOMAIN-SUFFIX,msftauth.net
+  - DOMAIN-SUFFIX,sharepoint.com
+  - DOMAIN-SUFFIX,live.com
+  - DOMAIN-SUFFIX,notify.windows.com
+  - DOMAIN-SUFFIX,push.apple.com
+
 ai_rules:
   # Google Antigravity / Gemini / AI Studio
   - DOMAIN-SUFFIX,antigravity.google

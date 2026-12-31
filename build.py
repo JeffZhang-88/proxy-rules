@@ -57,7 +57,7 @@ SKIP_PROXY_COMMON = (
 )
 
 TUN_EXCLUDED_BASE = (
-    "10.0.0.0/8, 127.0.0.0/8, 169.254.0.0/16, 172.16.0.0/12, "
+    "10.0.0.0/8, 17.0.0.0/8, 127.0.0.0/8, 169.254.0.0/16, 172.16.0.0/12, "
     "192.0.0.0/24, 192.0.2.0/24, 192.88.99.0/24, 192.168.0.0/16, "
     "198.51.100.0/24, 203.0.113.0/24, 224.0.0.0/4, "
     "255.255.255.255/32, 239.255.255.250/32, ff02::fb/128"
@@ -240,7 +240,12 @@ def render_loon_list(title, rules):
 
 def render_loon_iphone_conf(*, cdn_base, direct_rules):
     upstream_loon = "https://fastly.jsdelivr.net/gh/blackmatrix7/ios_rule_script@master/rule/Loon"
-    skip_proxy = f"{SKIP_PROXY_COMMON}, 100.64.0.0/10, *.ts.net"
+    skip_proxy = f"{SKIP_PROXY_COMMON}, 100.64.0.0/10, *.ts.net, *.push.apple.com, *.hanglung.net, *.hanglung.com.cn"
+    real_ip = (
+        "*.ts.net, *.apple.com, *.icloud.com, *.push.apple.com, "
+        "*.teams.microsoft.com, *.skype.com, *.office.com, *.office365.com, "
+        "*.microsoftonline.com, *.hanglung.net, *.hanglung.com.cn"
+    )
     inline_direct = "\n".join(f"{r},DIRECT" for r in direct_rules)
 
     return f"""# Loon 在线同步配置 — Jeff iPhone（含 Loon 3.5.4+ 原生 Tailscale 节点）
@@ -258,8 +263,9 @@ test-timeout = 5
 allow-wifi-access = false
 interface-mode = auto
 skip-proxy = {skip_proxy}
-# 启用内置 Tailscale 时，严禁将 100.64.0.0/10 加入 bypass-tun
+# 启用内置 Tailscale 时，严禁将 100.64.0.0/10 加入 bypass-tun；17.0.0.0/8 绕过 TUN 保障 Apple APNs 推送稳定
 bypass-tun = {TUN_EXCLUDED_BASE}
+real-ip = {real_ip}
 geoip-url = https://fastly.jsdelivr.net/gh/Masaiki/GeoIP2-CN@release/Country.mmdb
 
 [Proxy]
@@ -290,9 +296,12 @@ BEUP自动 = url-test, BEUP全部节点, url = http://www.gstatic.com/generate_2
 良心云自动 = select, 良心云全部节点
 
 [Rule]
-# 1. Tailscale 原生内网隧道（直达家中 NAS 与 Mac 内网服务）
+# 1. Tailscale 原生内网隧道、办公内网与 Apple APNs 推送强制直连
 DOMAIN-SUFFIX,ts.net,Tailscale
 IP-CIDR,100.64.0.0/10,Tailscale,no-resolve
+DOMAIN-SUFFIX,hanglung.net,DIRECT
+DOMAIN-SUFFIX,hanglung.com.cn,DIRECT
+IP-CIDR,17.0.0.0/8,DIRECT,no-resolve
 
 # 2. 订阅更新域名、CDN 与国产常用直连（内联置顶，断代理也能刷新规则）
 {inline_direct}
@@ -347,7 +356,11 @@ def render_loon_mac_conf(*, cdn_base, direct_rules):
     # 若写入 100.64.0.0/10 或 fd7a:115c:a1e0::/48，反而会把官方 Tailscale.app(utun) 路由挤成 UCSI 失效；
     # 保留 TUN_EXCLUDED_BASE 后，官方 Tailscale.app 的 100.64/10、100.100.100.100/32 与 fd7a:115c:a1e0::/48 会凭最长前缀匹配自动优先走 utun。
     bypass_tun = TUN_EXCLUDED_BASE
-    real_ip = "*.ts.net, *.hanglung.net, *.hanglung.com.cn, *.apple.com, *.icloud.com"
+    real_ip = (
+        "*.ts.net, *.hanglung.net, *.hanglung.com.cn, *.apple.com, *.icloud.com, "
+        "*.push.apple.com, *.teams.microsoft.com, *.skype.com, *.office.com, "
+        "*.office365.com, *.microsoftonline.com"
+    )
     inline_direct = "\n".join(f"{r},DIRECT" for r in direct_rules)
 
     return f"""# Loon 在线同步配置 — Jeff Mac（配合官方 Tailscale App，BEUP 主力 + SNTP 容灾）
@@ -451,7 +464,8 @@ hostname = *.google.cn
 
 def render_loon_jade_conf(*, cdn_base, direct_rules):
     upstream_loon = "https://fastly.jsdelivr.net/gh/blackmatrix7/ios_rule_script@master/rule/Loon"
-    skip_proxy = f"{SKIP_PROXY_COMMON}, 100.64.0.0/10, *.ts.net"
+    skip_proxy = f"{SKIP_PROXY_COMMON}, 100.64.0.0/10, *.ts.net, *.push.apple.com"
+    real_ip = "*.ts.net, *.apple.com, *.icloud.com, *.push.apple.com"
     inline_direct = "\n".join(f"{r},DIRECT" for r in direct_rules)
 
     return f"""# Loon 在线同步配置 — Jade Mac / iPhone 通用版（含原生 Tailscale + 远程 MCP 运维支持）
@@ -470,8 +484,9 @@ test-timeout = 5
 allow-wifi-access = false
 interface-mode = auto
 skip-proxy = {skip_proxy}
-# 启用内置 Tailscale 时，严禁将 100.64.0.0/10 加入 bypass-tun
+# 启用内置 Tailscale 时，严禁将 100.64.0.0/10 加入 bypass-tun；17.0.0.0/8 绕过 TUN 保障 Apple APNs 推送稳定
 bypass-tun = {TUN_EXCLUDED_BASE}
+real-ip = {real_ip}
 geoip-url = https://fastly.jsdelivr.net/gh/Masaiki/GeoIP2-CN@release/Country.mmdb
 
 [Proxy]
