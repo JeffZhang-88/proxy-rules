@@ -65,7 +65,7 @@ TUN_EXCLUDED_BASE = (
 
 BEUP_US_REGEX = (
     r"(?i)^(?=.*(美国|USA|US))"
-    r"((?!(USA 0[36]|USA 04 DIR|0\.01x|剩余|流量|到期|重置|官网|套餐|网址|过期|群|客服|通知|Emby|USE|EXPIRE|Traffic)).)*$"
+    r"((?!(0\.01x|剩余|流量|到期|重置|官网|套餐|网址|过期|群|客服|通知|Emby|USE|EXPIRE|Traffic)).)*$"
 )
 BEUP_AUTO_REGEX = (
     r"(?i)^(?=.*(香港|HK|日本|JP|新加坡|SG|台湾|TW))"
@@ -173,7 +173,7 @@ AI = select,BEUP美国,BEUP自动,PROXY
 日常 = fallback,BEUP自动,良心云兜底,PROXY,interval=3600,timeout=5,url=http://www.gstatic.com/generate_204
 
 # 按小火箭订阅原名自动筛选（省电调优：60 分钟测速 + 100ms 容差防抖；兜底组不跑后台测速）
-# 已排除实测被 Google 判 CN 的 USA 03/06 与模型层报错的 USA 04 DIR；BEUP自动限定港/日/新/台近端
+# 不硬过滤具体美区节点（节点会定时恢复），仅剔除非节点信息行；BEUP自动限定港/日/新/台近端
 BEUP美国 = url-test,HK-BEUP® ISP,use=true,policy-regex-filter={BEUP_US_REGEX},interval=3600,timeout=5,tolerance=100,url=http://www.gstatic.com/generate_204
 BEUP自动 = url-test,HK-BEUP® ISP,use=true,policy-regex-filter={BEUP_AUTO_REGEX},interval=3600,timeout=5,tolerance=100,url=http://www.gstatic.com/generate_204
 良心云兜底 = select,良心云,use=true,policy-regex-filter={LXY_AUTO_REGEX}
@@ -504,7 +504,7 @@ Tailscale = tailscale, hostname=loon-jade, allow-inbound=true, magic-dns=true
 #   良心云 = <你的 良心云 订阅链接>, parser-enabled=true, udp=true
 
 [Remote Filter]
-# 已排除实测被 Google 判 CN 的 USA 03/06 与模型层报错的 USA 04 DIR
+# 不硬过滤具体美区节点（节点会定时恢复），仅剔除非节点信息行
 BEUP美国节点 = NameRegex, BEUP, FilterKey = "{BEUP_US_REGEX}"
 # 日常限定港/日/新/台近端节点，避免乱跳偏远小国触发风控
 BEUP近端节点 = NameRegex, BEUP, FilterKey = "{BEUP_AUTO_REGEX}"
