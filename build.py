@@ -185,7 +185,8 @@ BEUP自动 = url-test,HK-BEUP® ISP,use=true,policy-regex-filter={BEUP_AUTO_REGE
 {inline_direct}
 RULE-SET,{cdn_base}/rules/shadowrocket/direct.list,DIRECT
 
-# 3. 私有地址直连
+# 3. 私有地址与 Apple APNs 直连
+IP-CIDR,17.0.0.0/8,DIRECT,no-resolve
 IP-CIDR,127.0.0.0/8,DIRECT,no-resolve
 IP-CIDR,10.0.0.0/8,DIRECT,no-resolve
 IP-CIDR,172.16.0.0/12,DIRECT,no-resolve
@@ -241,8 +242,10 @@ def render_loon_list(title, rules):
 def render_loon_iphone_conf(*, cdn_base, direct_rules):
     upstream_loon = "https://fastly.jsdelivr.net/gh/blackmatrix7/ios_rule_script@master/rule/Loon"
     skip_proxy = f"{SKIP_PROXY_COMMON}, 100.64.0.0/10, *.ts.net, *.push.apple.com, *.hanglung.net, *.hanglung.com.cn"
+    # 注意：使用 Loon 内置 Tailscale（无官方 Tailscale 100.100.100.100 本地 DNS）时，严禁将 *.ts.net 写入 real-ip，
+    # 否则 Loon 会向公网 DNS 强查真实 IP 返回 NO_ANSWER，导致所有 *.ts.net 域名失联
     real_ip = (
-        "*.ts.net, *.apple.com, *.icloud.com, *.push.apple.com, "
+        "*.apple.com, *.icloud.com, *.push.apple.com, "
         "*.teams.microsoft.com, *.skype.com, *.office.com, *.office365.com, "
         "*.microsoftonline.com, *.hanglung.net, *.hanglung.com.cn"
     )
@@ -416,7 +419,8 @@ DOMAIN-SUFFIX,hanglung.com.cn,DIRECT
 # 2. 订阅更新域名、CDN 与国产常用直连（内联置顶，断代理也能刷新规则）
 {inline_direct}
 
-# 3. 私有地址直连
+# 3. 私有地址与 Apple APNs 直连
+IP-CIDR,17.0.0.0/8,DIRECT,no-resolve
 IP-CIDR,127.0.0.0/8,DIRECT,no-resolve
 IP-CIDR,10.0.0.0/8,DIRECT,no-resolve
 IP-CIDR,172.16.0.0/12,DIRECT,no-resolve
@@ -465,7 +469,8 @@ hostname = *.google.cn
 def render_loon_jade_conf(*, cdn_base, direct_rules):
     upstream_loon = "https://fastly.jsdelivr.net/gh/blackmatrix7/ios_rule_script@master/rule/Loon"
     skip_proxy = f"{SKIP_PROXY_COMMON}, 100.64.0.0/10, *.ts.net, *.push.apple.com"
-    real_ip = "*.ts.net, *.apple.com, *.icloud.com, *.push.apple.com"
+    # 内置 Tailscale 模式严禁将 *.ts.net 写入 real-ip（理由同 Jeff iPhone）
+    real_ip = "*.apple.com, *.icloud.com, *.push.apple.com"
     inline_direct = "\n".join(f"{r},DIRECT" for r in direct_rules)
 
     return f"""# Loon 在线同步配置 — Jade Mac / iPhone 通用版（含原生 Tailscale + 远程 MCP 运维支持）
@@ -490,8 +495,8 @@ real-ip = {real_ip}
 geoip-url = https://fastly.jsdelivr.net/gh/Masaiki/GeoIP2-CN@release/Country.mmdb
 
 [Proxy]
-# 原生 Tailscale 节点（allow-inbound=true 允许家庭主控端经 Tailnet 远程连入 Loon MCP 排障）
-Tailscale = tailscale, hostname=loon-jade, allow-inbound=true
+# 原生 Tailscale 节点（allow-inbound=true 允许家庭主控端经 Tailnet 远程连入 Loon MCP 排障；magic-dns=true 解析 *.ts.net）
+Tailscale = tailscale, hostname=loon-jade, allow-inbound=true, magic-dns=true
 
 [Remote Proxy]
 # 请在 Loon App 内手动添加个人订阅（严禁把含 token 的订阅链接写进公开配置）：
@@ -516,9 +521,10 @@ BEUP自动 = url-test, BEUP近端节点, url = http://www.gstatic.com/generate_2
 良心云兜底 = select, 良心云节点
 
 [Rule]
-# 1. Tailscale 内网隧道（仅用于家庭主控端远程运维，不影响日常上网）
+# 1. Tailscale 内网隧道与 Apple APNs 推送强制直连
 DOMAIN-SUFFIX,ts.net,Tailscale
 IP-CIDR,100.64.0.0/10,Tailscale,no-resolve
+IP-CIDR,17.0.0.0/8,DIRECT,no-resolve
 
 # 2. 订阅更新域名、CDN 与国产常用直连（内联置顶，断代理也能刷新规则）
 {inline_direct}
